@@ -1,4 +1,4 @@
-package states;
+package states; 
 
 import backend.MusicBeatState;
 import backend.Paths;
