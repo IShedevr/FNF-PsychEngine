@@ -5,10 +5,11 @@ import backend.Paths;
 
 import flixel.FlxG;
 import flixel.FlxSprite;
+import flixel.system.FlxSound;
 import flixel.addons.display.FlxBackdrop;
 import flixel.math.FlxMath;
-import flixel.tweens.FlxTween;
 import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
 import flixel.util.FlxAxes;
 import flixel.util.FlxColor;
 import flixel.util.FlxTimer;
@@ -20,10 +21,8 @@ class IridaTitleState extends MusicBeatState
     var logo:FlxSprite;
     var start:FlxSprite;
     var glow:FlxSprite;
-
     var spikeU:FlxBackdrop;
     var spikeD:FlxBackdrop;
-
     var entered:Bool = false;
 
     override public function create():Void
@@ -32,179 +31,147 @@ class IridaTitleState extends MusicBeatState
 
         FlxG.mouse.visible = true;
 
-        // Фоновая музыка. Файл добавим позднее.
-        // Paths.music("menu")
-
+        // Original menu music path. Add the file later:
+        // assets/music/menu.ogg
         if (FlxG.sound.music == null)
-        {
-            // Музыка пока не запускается, чтобы не было ошибки
-            // при отсутствии аудиофайла.
-        }
+            FlxG.sound.playMusic(Paths.music("menu"), 1, true);
 
-        // Основные фоновые слои
-        var bg = createImage("menus/title/bg");
-        bg.scrollFactor.set(0.2, 0.2);
+        logo = new FlxSprite();
+        logo.loadGraphic(Paths.image("menus/title/logo"));
 
-        var pillar3 = createImage("menus/title/pillar-3");
-        pillar3.scrollFactor.set(0.3, 0.3);
+        start = new FlxSprite();
+        start.loadGraphic(Paths.image("menus/title/start"));
 
-        var pillar2 = createImage("menus/title/pillar-2");
-        pillar2.scrollFactor.set(0.4, 0.4);
+        glow = new FlxSprite(FlxG.width / 2 - 1164 / 2, FlxG.height);
+        glow.loadGraphic(Paths.image("menus/title/start-glow"));
 
-        var pillar1 = createImage("menus/title/pillar-1");
-        pillar1.scrollFactor.set(0.5, 0.5);
-
-        var pillarMid = createImage("menus/title/pillar-mid");
-        pillarMid.scrollFactor.set(1, 1);
-
-        var pillarEdge = createImage("menus/title/pillar-edge");
-        pillarEdge.scrollFactor.set(1, 1);
-
-        // Движущиеся шипы
         spikeU = new FlxBackdrop(Paths.image("menus/title/spikes"), FlxAxes.X);
         spikeD = new FlxBackdrop(Paths.image("menus/title/spikes"), FlxAxes.X);
 
-        add(spikeU);
-        add(spikeD);
+        var layers:Array<FlxSprite> = [
+            new FlxSprite().loadGraphic(Paths.image("menus/title/bg")),
+            new FlxSprite().loadGraphic(Paths.image("menus/title/pillar-3")),
+            new FlxSprite().loadGraphic(Paths.image("menus/title/pillar-2")),
+            new FlxSprite().loadGraphic(Paths.image("menus/title/pillar-1")),
+            new FlxSprite().loadGraphic(Paths.image("menus/title/pillar-mid")),
+            new FlxSprite().loadGraphic(Paths.image("menus/title/pillar-edge")),
+            spikeU,
+            spikeD
+        ];
 
-        spikeU.velocity.x = -30;
-        spikeD.velocity.x = 30;
+        for (i in 0...layers.length)
+        {
+            var layer = layers[i];
+            layer.screenCenter();
+            layer.scrollFactor.set(switch (i)
+            {
+                case 0: 0.2;
+                case 1: 0.3;
+                case 2: 0.4;
+                case 3: 0.5;
+                default: 1;
+            }, switch (i)
+            {
+                case 0: 0.2;
+                case 1: 0.3;
+                case 2: 0.4;
+                case 3: 0.5;
+                default: 1;
+            });
+            layer.antialiasing = true;
+            add(layer);
+        }
 
-        spikeU.flipY = false;
-        spikeD.flipY = true;
+        // Logo position is controlled in update, matching the original script.
+        logo.x = (FlxG.width - logo.width) / 2;
+        logo.y = (FlxG.height - logo.height) / 2 - 50;
 
+        start.antialiasing = true;
+        glow.antialiasing = true;
+        start.setPosition(glow.x + 382, glow.y + 114);
+        start.scrollFactor.set();
+        glow.scrollFactor.set();
+        glow.blend = BlendMode.ADD;
+        glow.color = 0xFFFF004C;
+
+        // Keep the decorative spikes moving in opposite directions.
         spikeU.scrollFactor.set(0, 0);
         spikeD.scrollFactor.set(0, 0);
+        spikeU.velocity.x = -30;
+        spikeD.velocity.x = 30;
+        spikeU.setPosition((FlxG.width - spikeU.width) / 2, -spikeU.height);
+        spikeD.setPosition((FlxG.width - spikeD.width) / 2, FlxG.height);
+        spikeU.flipY = false;
+        spikeD.flipY = true;
+        spikeU.antialiasing = true;
+        spikeD.antialiasing = true;
 
-        spikeU.setPosition(0, -spikeU.height);
-        spikeD.setPosition(0, FlxG.height);
-
-        // Логотип
-        logo = createImage("menus/title/logo");
-
-        // Свечение
-        glow = new FlxSprite();
-        glow.loadGraphic(Paths.image("menus/title/start-glow"));
-        glow.x = FlxG.width / 2 - glow.width / 2;
-        glow.y = FlxG.height;
-        glow.color = 0xFFFF004C;
-        glow.blend = BlendMode.ADD;
-        glow.antialiasing = ClientPrefs.data.antialiasing;
+        add(start);
+        add(logo);
         add(glow);
 
-        // Кнопка начала
-        start = createImage("menus/title/start");
-        start.setPosition(glow.x + 382, glow.y + 114);
-
-        // Виньетка поверх сцены
-        var vignette = createImage("menus/title/vignette");
-        vignette.scrollFactor.set(0, 0);
+        var vignette = new FlxSprite();
+        vignette.loadGraphic(Paths.image("menus/title/vignette"));
+        vignette.screenCenter();
+        vignette.scrollFactor.set();
+        vignette.antialiasing = true;
+        add(vignette);
 
         FlxG.camera.zoom = 1.25;
-
         spikeU.alpha = 0;
         spikeD.alpha = 0;
-    }
-
-    function createImage(path:String):FlxSprite
-    {
-        var sprite = new FlxSprite();
-        sprite.loadGraphic(Paths.image(path));
-        sprite.antialiasing = ClientPrefs.data.antialiasing;
-        sprite.screenCenter();
-        add(sprite);
-        return sprite;
     }
 
     override public function update(elapsed:Float):Void
     {
         super.update(elapsed);
 
-        // Параллакс от движения мыши
-        var targetX = entered ? 0 :
-            (FlxG.mouse.screenX - FlxG.width / 2) * 0.015;
+        var targetX:Float = entered ? 0 : (FlxG.mouse.screenX - FlxG.width / 2) * 0.015;
+        var targetY:Float = entered ? 0 : (FlxG.mouse.screenY - 6 - FlxG.height / 2) * 0.015;
+        var smooth:Float = Math.min(1, elapsed * 8);
 
-        var targetY = entered ? 0 :
-            (FlxG.mouse.screenY - 6 - FlxG.height / 2) * 0.015;
+        FlxG.camera.scroll.x = FlxMath.lerp(FlxG.camera.scroll.x, targetX, smooth);
+        FlxG.camera.scroll.y = FlxMath.lerp(FlxG.camera.scroll.y, targetY, smooth);
 
-        FlxG.camera.scroll.x = FlxMath.lerp(
-            FlxG.camera.scroll.x,
-            targetX,
-            elapsed * 8
-        );
+        FlxG.camera.zoom = FlxMath.lerp(FlxG.camera.zoom, 1.25, 0.04);
+        logo.y = FlxMath.lerp(logo.y, FlxG.height / 2 - logo.height / 2 + (entered ? 0 : -50), 0.04);
 
-        FlxG.camera.scroll.y = FlxMath.lerp(
-            FlxG.camera.scroll.y,
-            targetY,
-            elapsed * 8
-        );
-
-        if (!entered && (controls.ACCEPT || FlxG.mouse.justPressed))
-        {
-            enterGame();
-        }
-
-        FlxG.camera.zoom = FlxMath.lerp(
-            FlxG.camera.zoom,
-            1.25,
-            0.04
-        );
-
-        logo.y = FlxMath.lerp(
-            logo.y,
-            FlxG.height / 2 - logo.height / 2 + (entered ? 0 : -50),
-            0.04
-        );
-
-        glow.y = FlxMath.lerp(
-            glow.y,
-            entered ? FlxG.height : FlxG.height - 316,
-            0.04
-        );
-
+        glow.y = FlxMath.lerp(glow.y, entered ? FlxG.height : FlxG.height - 316, 0.04);
         start.setPosition(glow.x + 382, glow.y + 114);
 
-        spikeU.alpha = FlxMath.lerp(
-            spikeU.alpha,
-            entered ? 0 : 1,
-            0.04
-        );
-
+        spikeU.alpha = FlxMath.lerp(spikeU.alpha, entered ? 0 : 1, 0.04);
         spikeD.alpha = spikeU.alpha;
-
-        spikeU.y = FlxMath.lerp(
-            spikeU.y,
-            entered ? -spikeU.height : 0,
-            0.04
-        );
-
-        spikeD.y = FlxMath.lerp(
-            spikeD.y,
-            entered ? FlxG.height : FlxG.height - spikeD.height,
-            0.04
-        );
+        spikeU.y = FlxMath.lerp(spikeU.y, entered ? -spikeU.height : 0, 0.04);
+        spikeD.y = FlxMath.lerp(spikeD.y, entered ? FlxG.height : FlxG.height - spikeD.height, 0.04);
 
         if (entered)
         {
             glow.alpha = FlxMath.lerp(glow.alpha, 0.1, 0.04);
+            return;
         }
+
+        if (controls.ACCEPT || FlxG.mouse.justPressed)
+            acceptTitle();
     }
 
-    function enterGame():Void
+    function acceptTitle():Void
     {
         if (entered) return;
-
         entered = true;
+
         glow.color = FlxColor.WHITE;
 
-        // Звук подтверждения добавим позднее:
-        // Paths.sound("menu/confirm")
+        // Original confirm sound path. Add the file later:
+        // assets/sounds/menu/confirm.ogg
+        var confirm:FlxSound = FlxG.sound.load(Paths.sound("menu/confirm"));
+        confirm.play(true);
+        var duration:Float = confirm.length > 0 ? confirm.length / 1000 : 0.5;
 
-        FlxG.camera.fade(FlxColor.BLACK, 0.8, false);
+        FlxG.camera.fade(FlxColor.BLACK, duration, false);
 
-        new FlxTimer().start(0.8, function(timer:FlxTimer)
+        new FlxTimer().start(duration, function(_)
         {
-            MusicBeatState.switchState(new MainMenuState());
+            FlxG.switchState(new MainMenuState());
         });
     }
 }
